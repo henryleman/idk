@@ -1,7 +1,11 @@
 name: Build iOS
 on:
   push:
+  pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -13,7 +17,10 @@ jobs:
         run: brew install xcodegen
 
       - name: Tạo project
-        run: xcodegen generate
+        run: |
+          xcodegen --version
+          xcodegen generate
+          xcodebuild -project MyApp.xcodeproj -list
 
       - name: Build (không ký)
         run: |
@@ -21,10 +28,12 @@ jobs:
             -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
 
       - name: Đóng gói .ipa
         run: |
+          rm -rf Payload MyApp.ipa
           mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/MyApp.app Payload/
           zip -r MyApp.ipa Payload
@@ -33,3 +42,4 @@ jobs:
         with:
           name: MyApp-ipa
           path: MyApp.ipa
+          if-no-files-found: error
